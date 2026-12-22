@@ -1,0 +1,14 @@
+version = 0.1
+
+["mv grcassist.toml samconfig.toml".deploy.parameters]
+stack_name = "grc-assistant"
+resolve_s3 = true
+s3_prefix = "grc-assistant"
+region = "ap-southeast-2"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+disable_rollback = true
+image_repositories = []
+
+["mv grcassist.toml samconfig.toml".global.parameters]
+region = "ap-southeast-2"
