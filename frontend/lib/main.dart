@@ -1,122 +1,296 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+const bg = Color(0xFF0A0F1A);
+const surface = Color(0xFF151C2B);
+const blue = Color(0xFF3B63F6);
+const sky = Color(0xFF3E94F5);
+const muted = Color(0xFF8C97AD);
+
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
+    final pill = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(30),
+      borderSide: BorderSide.none,
+    );
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'GRC Assistant',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: bg,
+        colorScheme: ColorScheme.fromSeed(
+            seedColor: blue, brightness: Brightness.dark),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: surface,
+          border: pill,
+          enabledBorder: pill,
+          focusedBorder: pill.copyWith(
+              borderSide: const BorderSide(color: sky, width: 1.5)),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const AuthScreen(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+/// Glow background, limited to phone width so it looks right in Chrome.
+class GlowPage extends StatelessWidget {
+  const GlowPage({super.key, required this.children});
+  final List<Widget> children;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(-1, -1),
+                radius: 1.1,
+                colors: [blue.withValues(alpha: 0.35), bg],
+              ),
+            ),
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: children,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class Robot extends StatelessWidget {
+  const Robot({super.key, required this.height});
+  final double height;
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  @override
+  Widget build(BuildContext context) => Image.asset('assets/robot.png',
+      height: height, semanticLabel: 'GRC assistant robot');
+}
+
+class BlueButton extends StatelessWidget {
+  const BlueButton({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Ink(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [blue, sky]),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: onTap,
+        child: SizedBox(
+          height: 56,
+          child: Center(
+            child: Text(label,
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w600)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key});
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final formKey = GlobalKey<FormState>();
+  final password = TextEditingController();
+  bool signUp = false;
+  bool hidden = true;
+
+  @override
+  void dispose() {
+    password.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    if (!formKey.currentState!.validate()) return;
+    // UI preview only. Cognito sign-in replaces this later.
+    Navigator.pushReplacement(
+        context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+  }
+
+  Widget passwordField(String hint,
+      {TextEditingController? controller,
+      required String? Function(String?) validator}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: TextFormField(
+        controller: controller,
+        obscureText: hidden,
+        validator: validator,
+        decoration: InputDecoration(
+          hintText: hint,
+          prefixIcon: const Icon(Icons.lock_outline),
+          suffixIcon: IconButton(
+            tooltip: hidden ? 'Show password' : 'Hide password',
+            icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
+            onPressed: () => setState(() => hidden = !hidden),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+    return GlowPage(children: [
+      const SizedBox(height: 32),
+      const Center(child: Robot(height: 160)),
+      const SizedBox(height: 20),
+      Text(
+        signUp ? 'Create your\nGRC workspace' : 'Know where your\ncontrols stand',
+        style: const TextStyle(
+            fontSize: 32, height: 1.2, fontWeight: FontWeight.w700),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      const SizedBox(height: 32),
+      Form(
+        key: formKey,
+        child: Column(children: [
+          TextFormField(
+            keyboardType: TextInputType.emailAddress,
+            validator: (v) => (v ?? '').contains('@')
+                ? null
+                : 'Enter a valid email address',
+            decoration: const InputDecoration(
+              hintText: 'Work email',
+              prefixIcon: Icon(Icons.mail_outline),
+            ),
+          ),
+          const SizedBox(height: 16),
+          passwordField('Password',
+              controller: password,
+              validator: (v) => (v ?? '').length >= 8
+                  ? null
+                  : 'Use at least 8 characters'),
+          if (signUp)
+            passwordField('Confirm password',
+                validator: (v) =>
+                    v == password.text ? null : 'Passwords do not match'),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      BlueButton(label: signUp ? 'Sign up' : 'Log in', onTap: submit),
+      const SizedBox(height: 20),
+      TextButton(
+        onPressed: () => setState(() {
+          formKey.currentState!.reset();
+          password.clear();
+          signUp = !signUp;
+        }),
+        child: Text(signUp
+            ? 'Already have an account? Log in'
+            : 'New here? Create an account'),
+      ),
+    ]);
+  }
+}
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  void soon(BuildContext context, String name) =>
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$name is not built yet')));
+
+  Widget action(
+      BuildContext context, IconData icon, String title, String detail) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        tileColor: surface,
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        leading: Icon(icon, color: sky),
+        title: Text(title),
+        subtitle: Text(detail, style: const TextStyle(color: muted)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => soon(context, title),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GlowPage(children: [
+      Row(children: [
+        const Robot(height: 56),
+        const SizedBox(width: 14),
+        const Expanded(
+          child: Text('Your workspace',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        ),
+        IconButton(
+          tooltip: 'Log out',
+          icon: const Icon(Icons.logout),
+          onPressed: () => Navigator.pushReplacement(context,
+              MaterialPageRoute(builder: (_) => const AuthScreen())),
+        ),
+      ]),
+      const SizedBox(height: 20),
+      Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [blue, sky]),
+          borderRadius: BorderRadius.circular(28),
+        ),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            const Text('Start with a policy',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            const Text('Upload a PDF to check it for compliance gaps.'),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white, foregroundColor: bg),
+              onPressed: () => soon(context, 'Upload'),
+              icon: const Icon(Icons.upload_file),
+              label: const Text('Upload policy'),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
-    );
+      const SizedBox(height: 24),
+      action(context, Icons.fact_check_outlined, 'Gap analysis',
+          'ISO 27001, GDPR, SOC 2, NIST'),
+      action(context, Icons.warning_amber_rounded, 'Risk assessment',
+          'Find and rank risks'),
+      action(context, Icons.description_outlined, 'Reports',
+          'Findings and next steps'),
+      const SizedBox(height: 12),
+      BlueButton(
+          label: 'Ask the assistant', onTap: () => soon(context, 'Chat')),
+    ]);
   }
 }
