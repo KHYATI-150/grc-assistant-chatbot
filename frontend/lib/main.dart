@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-const bg = Color(0xFF0A0F1A);
-const surface = Color(0xFF151C2B);
-const blue = Color(0xFF3B63F6);
-const sky = Color(0xFF3E94F5);
-const muted = Color(0xFF8C97AD);
+const bg = Color(0xFF0E0820);
+const surface = Color(0xFF231A3D);
+const blue = Color(0xFF6D28D9);
+const sky = Color(0xFF9F67FF);
+const muted = Color(0xFFA79DC2);
 
 void main() => runApp(const MyApp());
 
@@ -34,7 +34,7 @@ class MyApp extends StatelessWidget {
               borderSide: const BorderSide(color: sky, width: 1.5)),
         ),
       ),
-      home: const AuthScreen(),
+      home: const WelcomeScreen(),
     );
   }
 }
@@ -210,42 +210,84 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  void soon(BuildContext context, String name) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$name is not built yet')));
-
-  Widget action(
-      BuildContext context, IconData icon, String title, String detail) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        tileColor: surface,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-        leading: Icon(icon, color: sky),
-        title: Text(title),
-        subtitle: Text(detail, style: const TextStyle(color: muted)),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => soon(context, title),
-      ),
-    );
-  }
+class WelcomeScreen extends StatelessWidget {
+  const WelcomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return GlowPage(children: [
-      Row(children: [
-        const Robot(height: 56),
-        const SizedBox(width: 14),
-        const Expanded(
-          child: Text('Your workspace',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 40),
+      const Center(child: Robot(height: 300)),
+      const SizedBox(height: 40),
+      const Text('Compliance questions?\nJust ask.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              fontSize: 30, height: 1.25, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const Text('Check your policies against the frameworks you follow.',
+          textAlign: TextAlign.center, style: TextStyle(color: muted)),
+      const SizedBox(height: 32),
+      BlueButton(
+          label: 'Get started',
+          onTap: () => Navigator.pushReplacement(context,
+              MaterialPageRoute(builder: (_) => const AuthScreen()))),
+    ]);
+  }
+}
+
+void soon(BuildContext context, String name) =>
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$name is not built yet')));
+
+class Tile extends StatelessWidget {
+  const Tile(
+      {super.key,
+      required this.icon,
+      required this.title,
+      required this.onTap,
+      this.color = surface});
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 28),
+              const SizedBox(height: 24),
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    void chat() => Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const ChatScreen()));
+    return GlowPage(children: [
+      Row(children: [
+        const Expanded(
+            child: Text('GRC Assistant', style: TextStyle(color: muted))),
         IconButton(
           tooltip: 'Log out',
           icon: const Icon(Icons.logout),
@@ -253,44 +295,150 @@ class HomeScreen extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const AuthScreen())),
         ),
       ]),
-      const SizedBox(height: 20),
-      Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [blue, sky]),
+      const SizedBox(height: 8),
+      const Text('What shall we check today?',
+          style: TextStyle(
+              fontSize: 30, height: 1.2, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 24),
+      Material(
+        color: blue,
+        borderRadius: BorderRadius.circular(28),
+        child: InkWell(
           borderRadius: BorderRadius.circular(28),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Start with a policy',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            const Text('Upload a PDF to check it for compliance gaps.'),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white, foregroundColor: bg),
-              onPressed: () => soon(context, 'Upload'),
-              icon: const Icon(Icons.upload_file),
-              label: const Text('Upload policy'),
-            ),
-          ],
+          onTap: chat,
+          child: const Padding(
+            padding: EdgeInsets.all(20),
+            child: Row(children: [
+              Expanded(
+                child: Text('Chat with the assistant',
+                    style: TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.w700)),
+              ),
+              Robot(height: 110),
+            ]),
+          ),
         ),
       ),
-      const SizedBox(height: 24),
-      action(context, Icons.fact_check_outlined, 'Gap analysis',
-          'ISO 27001, GDPR, SOC 2, NIST'),
-      action(context, Icons.warning_amber_rounded, 'Risk assessment',
-          'Find and rank risks'),
-      action(context, Icons.description_outlined, 'Reports',
-          'Findings and next steps'),
       const SizedBox(height: 12),
-      BlueButton(
-          label: 'Ask the assistant', onTap: () => soon(context, 'Chat')),
+      Row(children: [
+        Expanded(
+            child: Tile(
+                icon: Icons.upload_file,
+                title: 'Upload policy',
+                onTap: () => soon(context, 'Upload'))),
+        const SizedBox(width: 12),
+        Expanded(
+            child: Tile(
+                icon: Icons.fact_check_outlined,
+                title: 'Gap analysis',
+                onTap: () => soon(context, 'Gap analysis'))),
+      ]),
+      const SizedBox(height: 28),
+      const Text('Recent activity',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 8),
+      const Text('Your chats and assessments will appear here.',
+          style: TextStyle(color: muted)),
     ]);
+  }
+}
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key});
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final input = TextEditingController();
+  final messages = <({String text, bool mine})>[
+    (text: 'Hi! Ask me about ISO 27001, GDPR, SOC 2 or NIST.', mine: false),
+  ];
+
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  void send() {
+    final text = input.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      messages.add((text: text, mine: true));
+      // Placeholder until the Bedrock chat API is connected.
+      messages.add((text: 'Demo reply: AI is not connected yet.', mine: false));
+    });
+    input.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+          title: const Text('Assistant'),
+          centerTitle: true,
+          backgroundColor: bg),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: Column(children: [
+            Expanded(
+              child: ListView.builder(
+                reverse: true,
+                padding: const EdgeInsets.all(16),
+                itemCount: messages.length,
+                itemBuilder: (context, i) {
+                  final m = messages[messages.length - 1 - i];
+                  final bubble = Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: m.mine ? blue : surface,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(m.text),
+                    ),
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      mainAxisAlignment: m.mine
+                          ? MainAxisAlignment.end
+                          : MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (!m.mine) ...[
+                          const Robot(height: 36),
+                          const SizedBox(width: 8),
+                        ],
+                        bubble,
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextField(
+                  controller: input,
+                  onSubmitted: (_) => send(),
+                  decoration: InputDecoration(
+                    hintText: 'Type your question',
+                    suffixIcon: IconButton(
+                        tooltip: 'Send',
+                        icon: const Icon(Icons.send),
+                        onPressed: send),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }
