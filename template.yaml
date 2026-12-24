@@ -87,6 +87,27 @@ Resources:
               issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
               audience:
                 - !Ref UserPoolClient
+  UploadFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/upload/
+      Handler: app.handler
+      Runtime: python3.13
+      Environment:
+        Variables:
+          BUCKET: !Ref DocumentsBucket
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub '${DocumentsBucket.Arn}/uploads/*'
+      Events:
+        Upload:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /upload-url
+            Method: post
 Outputs:
   HealthUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/health"
