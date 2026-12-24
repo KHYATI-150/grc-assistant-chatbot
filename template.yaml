@@ -180,6 +180,31 @@ Resources:
         S3Configuration:
           BucketArn: !GetAtt DocumentsBucket.Arn
           InclusionPrefixes: ['uploads/']
+  ChatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/chat/
+      Handler: app.handler
+      Runtime: python3.13
+      Timeout: 29
+      Environment:
+        Variables:
+          KB_ID: !Ref KnowledgeBase
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:Retrieve
+              Resource: !GetAtt KnowledgeBase.KnowledgeBaseArn
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0'
+      Events:
+        Chat:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /chat
+            Method: post
 Outputs:
   HealthUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/health"

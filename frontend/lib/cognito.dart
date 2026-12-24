@@ -53,3 +53,16 @@ Future<void> signIn(String email, String password) async {
   }
   idToken = token;
 }
+
+Future<String> askAssistant(String question) async {
+  final res = await http.post(Uri.parse('$apiUrl/chat'),
+      headers: {'Authorization': 'Bearer $idToken'},
+      body: jsonEncode({'question': question}));
+  if (res.statusCode == 401) return 'Your session expired. Please log in again.';
+  if (res.statusCode != 200) return 'Something went wrong (${res.statusCode}).';
+  final data = jsonDecode(utf8.decode(res.bodyBytes));
+  final sources = (data['sources'] as List).join(', ');
+  return sources.isEmpty
+      ? '${data['answer']}'
+      : '${data['answer']}\n\nSources: $sources';
+}

@@ -435,15 +435,28 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  void send() {
+  bool waiting = false;
+
+  Future<void> send() async {
     final text = input.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || waiting) return;
     setState(() {
+      waiting = true;
       messages.add((text: text, mine: true));
-      // Placeholder until the Bedrock chat API is connected.
-      messages.add((text: 'Demo reply: AI is not connected yet.', mine: false));
+      messages.add((text: 'Thinking…', mine: false));
     });
     input.clear();
+    String answer;
+    try {
+      answer = await cognito.askAssistant(text);
+    } catch (_) {
+      answer = 'Could not connect. Please try again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      messages.last = (text: answer, mine: false);
+      waiting = false;
+    });
   }
 
   @override
