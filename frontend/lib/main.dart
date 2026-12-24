@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'cognito.dart' as cognito;
 
 const bg = Color(0xFF0E0820);
 const surface = Color(0xFF231A3D);
@@ -117,21 +118,87 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final formKey = GlobalKey<FormState>();
+  final email = TextEditingController();
   final password = TextEditingController();
+  bool busy = false;
   bool signUp = false;
   bool hidden = true;
 
   @override
+  void initState() {
+    super.initState();
+    cognito.idToken = null; // logged out
+  }
+
+  @override
   void dispose() {
+    email.dispose();
     password.dispose();
     super.dispose();
   }
 
-  void submit() {
-    if (!formKey.currentState!.validate()) return;
-    // UI preview only. Cognito sign-in replaces this later.
-    Navigator.pushReplacement(
-        context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+  void message(String text) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(text)));
+
+  Future<String?> askCode() {
+    var code = '';
+    return showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Check your email'),
+        content: TextField(
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(hintText: '6-digit code'),
+          onChanged: (v) => code = v.trim(),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(dialog, code),
+              child: const Text('Verify')),
+        ],
+      ),
+    );
+  }
+
+  Future<void> verifyAndSignIn(String mail) async {
+    final code = await askCode();
+    if (code == null) return;
+    await cognito.confirm(mail, code);
+    await cognito.signIn(mail, password.text);
+  }
+
+  Future<void> submit() async {
+    if (busy || !formKey.currentState!.validate()) return;
+    setState(() => busy = true);
+    final mail = email.text.trim();
+    try {
+      if (signUp) {
+        await cognito.signUp(mail, password.text);
+        await verifyAndSignIn(mail);
+      } else {
+        try {
+          await cognito.signIn(mail, password.text);
+        } on cognito.AuthError catch (e) {
+          if (e.type != 'UserNotConfirmedException') rethrow;
+          await cognito.resendCode(mail);
+          await verifyAndSignIn(mail);
+        }
+      }
+      if (mounted && cognito.idToken != null) {
+        Navigator.pushReplacement(
+            context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+      }
+    } on cognito.AuthError catch (e) {
+      if (mounted) message(e.message);
+    } catch (_) {
+      if (mounted) message('Could not connect. Please try again.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Widget passwordField(String hint,
@@ -172,6 +239,7 @@ class _AuthScreenState extends State<AuthScreen> {
         key: formKey,
         child: Column(children: [
           TextFormField(
+            controller: email,
             keyboardType: TextInputType.emailAddress,
             validator: (v) => (v ?? '').contains('@')
                 ? null
@@ -194,7 +262,9 @@ class _AuthScreenState extends State<AuthScreen> {
         ]),
       ),
       const SizedBox(height: 8),
-      BlueButton(label: signUp ? 'Sign up' : 'Log in', onTap: submit),
+      BlueButton(
+          label: busy ? 'Please wait…' : (signUp ? 'Sign up' : 'Log in'),
+          onTap: submit),
       const SizedBox(height: 20),
       TextButton(
         onPressed: () => setState(() {
@@ -216,9 +286,12 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlowPage(children: [
-      const SizedBox(height: 40),
-      const Center(child: Robot(height: 300)),
-      const SizedBox(height: 40),
+      const SizedBox(height: 16),
+      Center(
+          child: FloatingRobot(
+              height: (MediaQuery.sizeOf(context).height * 0.5)
+                  .clamp(240.0, 440.0))),
+      const SizedBox(height: 16),
       const Text('Compliance questions?\nJust ask.',
           textAlign: TextAlign.center,
           style: TextStyle(
@@ -439,6 +512,50 @@ class _ChatScreenState extends State<ChatScreen> {
           ]),
         ),
       ),
+    );
+  }
+}
+
+class FloatingRobot extends StatefulWidget {
+  const FloatingRobot({super.key, required this.height});
+  final double height;
+
+  @override
+  State<FloatingRobot> createState() => _FloatingRobotState();
+}
+
+class _FloatingRobotState extends State<FloatingRobot>
+    with SingleTickerProviderStateMixin {
+  late final controller = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1800));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Stay still if the device asks for reduced motion.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      controller.stop();
+    } else if (!controller.isAnimating) {
+      controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      child: Robot(height: widget.height),
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(controller.value);
+        return Transform.translate(
+            offset: Offset(0, 8 - 16 * t), child: child);
+      },
     );
   }
 }

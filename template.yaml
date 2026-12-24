@@ -11,7 +11,16 @@ Resources:
         Health:
           Type: HttpApi
           Properties:
+            ApiId: !Ref Api
             Path: /health
+            Method: get
+            Auth:
+              Authorizer: NONE
+        Me:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /me
             Method: get
   DocumentsBucket:
     Type: AWS::S3::Bucket
@@ -62,12 +71,30 @@ Resources:
         - ALLOW_USER_SRP_AUTH
         - ALLOW_USER_PASSWORD_AUTH
         - ALLOW_REFRESH_TOKEN_AUTH
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowHeaders: [authorization, content-type]
+        AllowMethods: [GET, POST]
+      Auth:
+        DefaultAuthorizer: Cognito
+        Authorizers:
+          Cognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience:
+                - !Ref UserPoolClient
 Outputs:
   HealthUrl:
-    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/health"
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/health"
   DocumentsBucketName:
     Value: !Ref DocumentsBucket
   UserPoolId:
     Value: !Ref UserPool
   ClientId:
     Value: !Ref UserPoolClient
+  ApiUrl:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com"
