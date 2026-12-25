@@ -1,0 +1,90 @@
+[
+  {
+    "id": "AC-01",
+    "title": "Unique accounts",
+    "requirement": "Each person has their own account; shared accounts are banned or tightly controlled.",
+    "frameworks": {
+      "ISO 27001": "5.16",
+      "GDPR": "Art. 32",
+      "SOC 2": "CC6.1",
+      "NIST CSF": "PR.AA-01"
+    }
+  },
+  {
+    "id": "AC-02",
+    "title": "Multi-factor authentication",
+    "requirement": "Sensitive and administrator access needs a second factor.",
+    "frameworks": {
+      "ISO 27001": "8.5",
+      "GDPR": "Art. 32",
+      "SOC 2": "CC6.1",
+      "NIST CSF": "PR.AA-03"
+    }
+  },
+  {
+    "id": "AC-03",
+    "title": "Access reviews",
+    "requirement": "Access rights are reviewed on a set schedule by a named owner.",
+    "frameworks": {
+      "ISO 27001": "5.18",
+      "GDPR": "Art. 32",
+      "SOC 2": "CC6.3",
+      "NIST CSF": "PR.AA-05"
+    }
+  },
+  {
+    "id": "AC-04",
+    "title": "Leaver access removal",
+    "requirement": "Access is removed promptly when someone leaves or changes role.",
+    "frameworks": {
+      "ISO 27001": "5.18",
+      "GDPR": "Art. 32",
+      "SOC 2": "CC6.2",
+      "NIST CSF": "PR.AA-05"
+    }
+  },
+  {
+    "id": "IR-01",
+    "title": "Incident response plan",
+    "requirement": "Roles, reporting and response steps for incidents are defined.",
+    "frameworks": {
+      "ISO 27001": "5.24",
+      "GDPR": "Art. 33",
+      "SOC 2": "CC7.4",
+      "NIST CSF": "RS.MA-01"
+    }
+  },
+  {
+    "id": "IR-02",
+    "title": "Breach notification",
+    "requirement": "It says who decides on notifying a personal data breach, and by when (GDPR: the authority within 72 hours where required).",
+    "frameworks": {
+      "ISO 27001": "5.26",
+      "GDPR": "Art. 33",
+      "SOC 2": "CC7.4",
+      "NIST CSF": "RS.CO-02"
+    }
+  },
+  {
+    "id": "DP-01",
+    "title": "Backups and restore tests",
+    "requirement": "Data is backed up and restores are tested.",
+    "frameworks": {
+      "ISO 27001": "8.13",
+      "GDPR": "Art. 32",
+      "SOC 2": "A1.2",
+      "NIST CSF": "PR.DS-11"
+    }
+  },
+  {
+    "id": "DP-02",
+    "title": "Encryption",
+    "requirement": "Sensitive data is encrypted when stored and when sent.",
+    "frameworks": {
+      "ISO 27001": "8.24",
+      "GDPR": "Art. 32",
+      "SOC 2": "CC6.1",
+      "NIST CSF": "PR.DS-01, PR.DS-02"
+    }
+  }
+]
