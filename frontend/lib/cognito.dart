@@ -73,3 +73,33 @@ Future<List<dynamic>> history() async {
   if (res.statusCode != 200) throw AuthError('Api', 'History unavailable');
   return jsonDecode(utf8.decode(res.bodyBytes))['items'] as List;
 }
+
+/// Uploads a PDF, then waits until the Knowledge Base has indexed it.
+Future<void> uploadPdf(String name, List<int> bytes) async {
+  final auth = {'Authorization': 'Bearer $idToken'};
+  final res = await http.post(Uri.parse('$apiUrl/upload-url'),
+      headers: auth, body: jsonEncode({'name': name}));
+  if (res.statusCode != 200) throw AuthError('Api', 'Upload not allowed');
+  final data = jsonDecode(res.body);
+  final form = http.MultipartRequest('POST', Uri.parse(data['url']))
+    ..fields.addAll(Map<String, String>.from(data['fields']))
+    ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: name));
+  final sent = await form.send();
+  if (sent.statusCode != 204) throw AuthError('S3', 'Upload failed');
+
+  final start = await http.post(Uri.parse('$apiUrl/ingest'), headers: auth);
+  if (start.statusCode != 200) {
+    throw AuthError('Api', 'Uploaded, but indexing is busy. Try again soon.');
+  }
+  var job = jsonDecode(start.body);
+  for (var i = 0; i < 40; i++) {
+    if (job['status'] == 'COMPLETE' && job['failed'] == 0) return;
+    if (job['status'] == 'COMPLETE' || job['status'] == 'FAILED') break;
+    await Future.delayed(const Duration(seconds: 3));
+    final check = await http.get(
+        Uri.parse('$apiUrl/ingest?job=${job['job']}'), headers: auth);
+    if (check.statusCode != 200) break;
+    job = jsonDecode(check.body);
+  }
+  throw AuthError('Index', 'Uploaded, but indexing is not confirmed.');
+}

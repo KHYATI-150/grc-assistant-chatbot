@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_selector/file_selector.dart';
 import 'cognito.dart' as cognito;
 
 const bg = Color(0xFF0E0820);
@@ -398,7 +399,7 @@ class HomeScreen extends StatelessWidget {
             child: Tile(
                 icon: Icons.upload_file,
                 title: 'Upload policy',
-                onTap: () => soon(context, 'Upload'))),
+                onTap: () => uploadPolicy(context))),
         const SizedBox(width: 12),
         Expanded(
             child: Tile(
@@ -610,5 +611,39 @@ class _RecentChatsState extends State<RecentChats> {
         ]);
       },
     );
+  }
+}
+
+bool uploading = false;
+
+Future<void> uploadPolicy(BuildContext context) async {
+  if (uploading) return;
+  final messenger = ScaffoldMessenger.of(context);
+  void show(String text, [int seconds = 5]) {
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+        content: Text(text), duration: Duration(seconds: seconds)));
+  }
+
+  uploading = true;
+  try {
+    final file = await openFile(acceptedTypeGroups: [
+      const XTypeGroup(label: 'PDF', extensions: ['pdf'])
+    ]);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (bytes.length > 5000000 || !file.name.toLowerCase().endsWith('.pdf')) {
+      show('Choose a PDF smaller than 5 MB.');
+      return;
+    }
+    show('Uploading and indexing…', 120);
+    await cognito.uploadPdf(file.name, bytes);
+    show('Ready. You can now ask about ${file.name}.');
+  } on cognito.AuthError catch (e) {
+    show(e.message);
+  } catch (_) {
+    show('Upload failed. Please try again.');
+  } finally {
+    uploading = false;
   }
 }
