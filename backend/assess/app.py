@@ -4,6 +4,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import boto3
+from risks import add_risk
 
 agent = boto3.client("bedrock-agent-runtime")
 model = boto3.client("bedrock-runtime")
@@ -80,6 +81,7 @@ def handler(event, context):
     user = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda c: assess(c, user), CONTROLS))
+    results = add_risk(results)
     table.put_item(Item={"pk": user, "sk": f"ASSESS#{time.time_ns()}",
                          "results": results})
     return {"statusCode": 200, "body": json.dumps({"results": results})}

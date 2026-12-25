@@ -12,6 +12,8 @@ if "results" not in data:
 for r in data["results"]:
     print(r["id"], r["status"].upper(), "-", r["title"])
     print("   ", r["reason"])
+    if r["fix"]:
+        print("    Risk:", r["risk"], "| Fix:", r["fix"])
     if r["evidence"]:
         print("    Evidence:", r["evidence"], "[" + r["source"] + "]")
 '
