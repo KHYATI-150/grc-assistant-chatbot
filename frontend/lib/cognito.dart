@@ -66,3 +66,10 @@ Future<String> askAssistant(String question) async {
       ? '${data['answer']}'
       : '${data['answer']}\n\nSources: $sources';
 }
+
+Future<List<dynamic>> history() async {
+  final res = await http.get(Uri.parse('$apiUrl/history'),
+      headers: {'Authorization': 'Bearer $idToken'});
+  if (res.statusCode != 200) throw AuthError('Api', 'History unavailable');
+  return jsonDecode(utf8.decode(res.bodyBytes))['items'] as List;
+}

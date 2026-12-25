@@ -410,8 +410,7 @@ class HomeScreen extends StatelessWidget {
       const Text('Recent activity',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
       const SizedBox(height: 8),
-      const Text('Your chats and assessments will appear here.',
-          style: TextStyle(color: muted)),
+      const RecentChats(),
     ]);
   }
 }
@@ -568,6 +567,47 @@ class _FloatingRobotState extends State<FloatingRobot>
         final t = Curves.easeInOut.transform(controller.value);
         return Transform.translate(
             offset: Offset(0, 8 - 16 * t), child: child);
+      },
+    );
+  }
+}
+
+class RecentChats extends StatefulWidget {
+  const RecentChats({super.key});
+
+  @override
+  State<RecentChats> createState() => _RecentChatsState();
+}
+
+class _RecentChatsState extends State<RecentChats> {
+  late Future<List<dynamic>> items = cognito.history();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: items,
+      builder: (context, snap) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextButton.icon(
+              onPressed: () => setState(() {
+                    items = cognito.history();
+                  }),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Refresh')),
+          if (snap.connectionState != ConnectionState.done)
+            const LinearProgressIndicator()
+          else if (snap.hasError)
+            const Text('Could not load history.')
+          else if (snap.data!.isEmpty)
+            const Text('No chats yet.', style: TextStyle(color: muted))
+          else
+            for (final chat in snap.data!)
+              ExpansionTile(
+                title: Text('${chat['question']}'),
+                childrenPadding: const EdgeInsets.all(16),
+                children: [Text('${chat['answer']}')],
+              ),
+        ]);
       },
     );
   }

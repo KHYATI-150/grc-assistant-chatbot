@@ -1,10 +1,12 @@
 import json
 import os
+import time
 
 import boto3
 
 agent = boto3.client("bedrock-agent-runtime")
 model = boto3.client("bedrock-runtime")
+table = boto3.resource("dynamodb").Table(os.environ["TABLE"])
 NOT_FOUND = "I couldn't find that in your policies."
 
 
@@ -14,6 +16,13 @@ def reply(status, body):
 
 def handler(event, context):
     user = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
+    if event.get("rawPath", "").endswith("/history"):
+        items = table.query(
+            KeyConditionExpression="pk = :u AND begins_with(sk, :c)",
+            ExpressionAttributeValues={":u": user, ":c": "CHAT#"},
+            ScanIndexForward=False, Limit=5)["Items"]
+        return reply(200, {"items": [
+            {"question": i["question"], "answer": i["answer"]} for i in items]})
     try:
         question = json.loads(event.get("body") or "{}")["question"].strip()
     except (ValueError, KeyError, AttributeError):
@@ -54,4 +63,7 @@ def handler(event, context):
     )
     answer = result["output"]["message"]["content"][0]["text"]
     sources = [] if NOT_FOUND in answer else sorted({n for n, _ in passages})
+    table.put_item(Item={
+        "pk": user, "sk": f"CHAT#{time.time_ns()}",
+        "question": question, "answer": answer, "sources": sources})
     return reply(200, {"answer": answer, "sources": sources})
