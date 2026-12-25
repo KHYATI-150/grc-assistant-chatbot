@@ -247,6 +247,36 @@ Resources:
       KeySchema:
         - {AttributeName: pk, KeyType: HASH}
         - {AttributeName: sk, KeyType: RANGE}
+  AssessFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/assess/
+      Handler: app.handler
+      Runtime: python3.13
+      Timeout: 29
+      MemorySize: 256
+      Environment:
+        Variables:
+          KB_ID: !Ref KnowledgeBase
+          TABLE: !Ref HistoryTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt HistoryTable.Arn
+            - Effect: Allow
+              Action: bedrock:Retrieve
+              Resource: !GetAtt KnowledgeBase.KnowledgeBaseArn
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0'
+      Events:
+        Assess:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /assess
+            Method: post
 Outputs:
   HealthUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/health"
