@@ -5,4 +5,4 @@ API=$(out ApiUrl); CLIENT=$(out ClientId)
 if [ -z "$API" ] || [ -z "$CLIENT" ]; then
   echo "Missing values: log in to AWS or deploy first."; exit 1
 fi
-cd "$(dirname "$0")/frontend" && flutter run -d chrome --dart-define=CLIENT_ID="$CLIENT" --dart-define=API_URL="$API"
+cd "$(dirname "$0")/frontend" && flutter run -d chrome --web-port=8081 --dart-define=CLIENT_ID="$CLIENT" --dart-define=API_URL="$API"
