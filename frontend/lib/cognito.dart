@@ -103,3 +103,15 @@ Future<void> uploadPdf(String name, List<int> bytes) async {
   }
   throw AuthError('Index', 'Uploaded, but indexing is not confirmed.');
 }
+
+Future<List<dynamic>> runAssessment() async {
+  final res = await http.post(Uri.parse('$apiUrl/assess'),
+      headers: {'Authorization': 'Bearer $idToken'});
+  if (res.statusCode == 401) {
+    throw AuthError('Api', 'Session expired. Please log in again.');
+  }
+  if (res.statusCode != 200) {
+    throw AuthError('Api', 'Analysis failed (${res.statusCode}).');
+  }
+  return jsonDecode(utf8.decode(res.bodyBytes))['results'] as List;
+}

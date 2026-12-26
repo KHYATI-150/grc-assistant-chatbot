@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
+import 'assess_screen.dart';
 import 'cognito.dart' as cognito;
 
 const bg = Color(0xFF0E0820);
@@ -405,7 +406,9 @@ class HomeScreen extends StatelessWidget {
             child: Tile(
                 icon: Icons.fact_check_outlined,
                 title: 'Gap analysis',
-                onTap: () => soon(context, 'Gap analysis'))),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(
+                        builder: (_) => const AssessScreen())))),
       ]),
       const SizedBox(height: 28),
       const Text('Recent activity',
