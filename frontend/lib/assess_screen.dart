@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'cognito.dart' as cognito;
 import 'main.dart';
+import 'report.dart';
 
 class AssessScreen extends StatefulWidget {
   const AssessScreen({super.key});
@@ -107,6 +108,11 @@ class _AssessScreenState extends State<AssessScreen> {
                 selected: framework == f,
                 onSelected: (_) => setState(() => framework = f)),
         ]),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+            onPressed: () => downloadReport(list),
+            icon: const Icon(Icons.download),
+            label: const Text('Download report')),
         const SizedBox(height: 12),
         for (final r in list) card(r),
       ],
